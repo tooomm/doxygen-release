@@ -199,7 +199,7 @@ jobs:
       run: |
           cd llvm-project/build
           cmake --build . --parallel
-          cmake --install . --prefix llvm-install
+          cmake --install . --prefix "${{ github.workspace }}/llvm-install"
 
 #------------------------------------- Configure LLVM build system for Windows + compile
 
@@ -234,20 +234,22 @@ jobs:
       run: |
         cd llvm-project/build
         cmake --build . --parallel
-        cmake --install . --prefix llvm-install
+        cmake --install . --prefix "${{ github.workspace }}/llvm-install"
 
 #------------------------------------- Check LLVM build results and installation output
 
     - name: Verify static build
       shell: bash
       run: |
+        set -euo pipefail
+ 
         echo "Checking libclang static libraries..."
         if [ "${{ runner.os }}" == "Windows" ]; then
           win_search_dir="${{ github.workspace }}/llvm-install"
           win_search_dir="${win_search_dir//\\//}"
           find $win_search_dir -name "libclang*.lib" -o -name "clang*.lib" | head -10
         else
-          find ${{ github.workspace }}/llvm-install -name "libclang*.a" | head -10
+          find "${{ github.workspace }}/llvm-install" -name "libclang*.a" | head -10
         fi
 
 #------------------------------------- Create LLVM artifacts to upload
@@ -457,8 +459,8 @@ jobs:
         if [ "${{ runner.os }}" == "Windows" ]; then
           find "$(cygpath "${{ github.workspace }}")/xapian-install" -name "*.lib" | head -10
         else
-          find ${{ github.workspace }}/xapian-install -name "*.a" | head -10
-          nm -C ${{ github.workspace }}/xapian-install/lib/libxapian.a  | grep " U " | sort | uniq
+          find "${{ github.workspace }}/xapian-install" -name "*.a" | head -10
+          nm -C "${{ github.workspace }}/xapian-install/lib/libxapian.a"  | grep " U " | sort | uniq
         fi
 
 #------------------------------------- Create Xapian build artifacts to upload
@@ -728,7 +730,7 @@ jobs:
           win_search_dir="${win_search_dir//\\//}"
           find $win_search_dir -name "Qt6*.lib" | head -10
         else
-          find ${{ github.workspace }}/qt6-install -name "libQt6*.a" | head -10
+          find "${{ github.workspace }}/qt6-install" -name "libQt6*.a" | head -10
         fi
       shell: bash
 
@@ -1298,9 +1300,10 @@ jobs:
       shell: bash
       run: |
         echo "Checking Doxygen binary..."
-        ls -lh ${{ github.workspace }}/doxygen-install/bin/doxygen${{ matrix.extension }}
+        DOXYGEN_PATH="${{ github.workspace }}/doxygen-install/bin/doxygen${{ matrix.extension }}"
+        ls -lh $DOXYGEN_PATH
         # Try to run Doxygen to verify it works
-        ${{ github.workspace }}/doxygen-install/bin/doxygen${{ matrix.extension }} --version || echo "Note: Doxygen version check failed"
+        $DOXYGEN_PATH --version || echo "Note: Doxygen version check failed"
 
     - name: Verify Doxygen build (Windows)
       if: runner.os == 'Windows'
@@ -1309,6 +1312,7 @@ jobs:
         echo "Checking Doxygen binary..."
         DOXYGEN_PATH="${{ github.workspace }}/doxygen-install/bin/doxygen${{ matrix.extension }}"
         ls -lh $DOXYGEN_PATH
+        # Try to run Doxygen to verify it works
         $DOXYGEN_PATH --version || echo "Note: doxygen version check failed"
 
 #------------------------------------- Create Doxygen installation artifacts for Windows
