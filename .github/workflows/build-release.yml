@@ -99,31 +99,31 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: ubuntu-22.04
+          - os: ubuntu-22.04 # update to 24.04 or 26.04?
             cpu: intel
             archive_format: tar.gz
             llvm_version: 21.1.8
-            llvm_targets: "X86;AArch64"
-          - os: ubuntu-22.04-arm
+            llvm_targets: X86
+          - os: ubuntu-22.04-arm # update to 24.04 or 26.04?
             cpu: arm
             archive_format: tar.gz
             llvm_version: 21.1.8
-            llvm_targets: "ARM"
+            llvm_targets: AArch64
           - os: windows-2025
             cpu: intel
             archive_format: zip
             llvm_version: 23.1.6
-            llvm_targets: "X86;AArch64"
+            llvm_targets: X86
           - os: macos-15 # why does webpage claim compatibility down to macOS 13 when all deps & Doxygen itself are build with macOS 15? https://www.doxygen.nl/download.html
             cpu: arm
             archive_format: tar.gz
             llvm_version: 23.1.6
-            llvm_targets: "ARM"
+            llvm_targets: AArch64
           - os: macos-15-intel # why does webpage claim compatibility down to macOS 13 when all deps & Doxygen itself are build with macOS 15? https://www.doxygen.nl/download.html
             cpu: intel
             archive_format: tar.gz
             llvm_version: 23.1.6
-            llvm_targets: "X86;AArch64"
+            llvm_targets: X86
 
 #------------------------------------- Job steps for LLVM
 
@@ -175,29 +175,23 @@ jobs:
       run: |
         cmake -S llvm-project/llvm -B llvm-project/build \
           -G Ninja \
-          -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
-          -DLLVM_TARGETS_TO_BUILD=${{ matrix.llvm_targets }} \
-          -DLLVM_ENABLE_PROJECTS="clang" \
-          -DLLVM_ENABLE_OCAMLDOC=OFF \
-          -DLLVM_ENABLE_LTO=OFF \
-          -DLLVM_ENABLE_WARNINGS=OFF \
-          -DLLVM_ENABLE_Z3_SOLVER=OFF \
-          -DLLVM_ENABLE_ZSTD=OFF \
+          -DCLANG_INCLUDE_TESTS=OFF \
+          -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}" \
+          -DLIBCLANG_BUILD_STATIC=ON \
           -DLLVM_ENABLE_BINDING=OFF \
-          -DLLVM_ENABLE_LIBXML2=OFF \
           -DLLVM_ENABLE_LIBEDIT=OFF \
+          -DLLVM_ENABLE_LIBXML2=OFF \
+          -DLLVM_ENABLE_OCAMLDOC=OFF \
+          -DLLVM_ENABLE_PROJECTS="clang" \
+          -DLLVM_ENABLE_WARNINGS=OFF \
           -DLLVM_ENABLE_ZLIB=OFF \
-          -DLLVM_ENABLE_ASSERTIONS=OFF \
+          -DLLVM_ENABLE_ZSTD=OFF \
           -DLLVM_INCLUDE_BENCHMARKS=OFF \
-          -DLLVM_INCLUDE_TESTS=OFF \
           -DLLVM_INCLUDE_EXAMPLES=OFF \
           -DLLVM_INCLUDE_DOCS=OFF \
-          -DLLVM_TOOL_REMARKS_SHLIB_BUILD=OFF \
-          -DLLVM_PARALLEL_LINK_JOBS=1 \
-          -DLLVM_LINK_LLVM_DYLIB=OFF \
-          -DLIBCLANG_BUILD_STATIC=ON \
-          -DCLANG_LINK_CLANG_DYLIB=OFF \
-          -DCLANG_INCLUDE_TESTS=OFF
+          -DLLVM_INCLUDE_TESTS=OFF \
+          -DLLVM_TARGETS_TO_BUILD="${{ matrix.llvm_targets }}" \
+          -DLLVM_TOOL_REMARKS_SHLIB_BUILD=OFF
 
     - name: Build & install LLVM (Linux/macOS)
       if: steps.cache-llvm-install.outputs.cache-hit != 'true' && runner.os != 'Windows'
@@ -215,30 +209,24 @@ jobs:
       run: |
         cmake -S llvm-project/llvm -B llvm-project/build \
           -G Ninja \
-          -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
-          -DLLVM_TARGETS_TO_BUILD=${{ matrix.llvm_targets }} \
-          -DLLVM_ENABLE_PROJECTS="clang" \
-          -DLLVM_ENABLE_OCAMLDOC=OFF \
-          -DLLVM_ENABLE_LTO=OFF \
-          -DLLVM_ENABLE_WARNINGS=OFF \
-          -DLLVM_ENABLE_Z3_SOLVER=OFF \
-          -DLLVM_ENABLE_ZSTD=OFF \
-          -DLLVM_ENABLE_ZLIB=OFF \
-          -DLLVM_ENABLE_BINDING=OFF \
-          -DLLVM_ENABLE_LIBXML2=OFF \
-          -DLLVM_ENABLE_LIBEDIT=OFF \
-          -DLLVM_ENABLE_ASSERTIONS=OFF \
-          -DLLVM_INCLUDE_BENCHMARKS=OFF \
-          -DLLVM_INCLUDE_TESTS=OFF \
-          -DLLVM_INCLUDE_EXAMPLES=OFF \
-          -DLLVM_INCLUDE_DOCS=OFF \
-          -DLLVM_TOOL_REMARKS_SHLIB_BUILD=OFF \
-          -DLLVM_PARALLEL_LINK_JOBS=1 \
-          -DLLVM_USE_CRT_RELEASE=MT \
-          -DLIBCLANG_BUILD_STATIC=ON \
-          -DCLANG_LINK_CLANG_DYLIB=OFF \
           -DCLANG_INCLUDE_TESTS=OFF \
-          -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded
+          -DCMAKE_BUILD_TYPE="${{ env.BUILD_TYPE }}" \
+          -DLIBCLANG_BUILD_STATIC=ON \
+          -DLLVM_ENABLE_BINDING=OFF \
+          -DLLVM_ENABLE_LIBEDIT=OFF \
+          -DLLVM_ENABLE_LIBXML2=OFF \
+          -DLLVM_ENABLE_OCAMLDOC=OFF \
+          -DLLVM_ENABLE_PROJECTS="clang" \
+          -DLLVM_ENABLE_RPMALLOC=ON \
+          -DLLVM_ENABLE_WARNINGS=OFF \
+          -DLLVM_ENABLE_ZLIB=OFF \
+          -DLLVM_ENABLE_ZSTD=OFF \
+          -DLLVM_INCLUDE_BENCHMARKS=OFF \
+          -DLLVM_INCLUDE_DOCS=OFF \
+          -DLLVM_INCLUDE_EXAMPLES=OFF \
+          -DLLVM_INCLUDE_TESTS=OFF \
+          -DLLVM_TARGETS_TO_BUILD="${{ matrix.llvm_targets }}" \
+          -DLLVM_TOOL_REMARKS_SHLIB_BUILD=OFF
 
     - name: Build & install LLVM (Windows)
       if: steps.cache-llvm-install.outputs.cache-hit != 'true' && runner.os == 'Windows'
@@ -339,7 +327,7 @@ jobs:
       if: runner.os == 'Windows'
       uses: ilammy/msvc-dev-cmd@v1
 
-    - name: Download zlib (Windows)
+    - name: Download zlib source code (Windows)
       if: runner.os == 'Windows'
       shell: bash
       run: |
@@ -358,7 +346,6 @@ jobs:
       shell: bash
       run: |
         cd "zlib-$ZLIB_VERSION"
-        # nmake -f win32/Makefile.msc LOC="-MT" all
         nmake -f win32/Makefile.msc LOC="-MT" zlib.lib
 
     - name: Install MSYS2 (Windows)
