@@ -926,7 +926,7 @@ jobs:
 
 #------------------------------------- Install HtmlHelp compiler for Windows
 
-    - name: Download htmlhelp (Windows)
+    - name: Download & install htmlhelp (Windows)
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
