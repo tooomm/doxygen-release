@@ -369,12 +369,11 @@ jobs:
     - name: Download Xapian source code
       shell: bash
       run: |
-        VERSION=$XAPIAN_VERSION
-        ARCHIVE="xapian-core-$VERSION.tar.xz"
+        ARCHIVE="xapian-core-$XAPIAN_VERSION.tar.xz"
         mkdir xapian
         cd xapian
-        echo "Download & extract Xapian $VERSION..."
-        if ! curl -fsSL --retry 3 -o "$ARCHIVE" "https://oligarchy.co.uk/xapian/$VERSION/$ARCHIVE"; then
+        echo "Download & extract Xapian $XAPIAN_VERSION..."
+        if ! curl -fsSL --retry 3 -o "$ARCHIVE" "https://oligarchy.co.uk/xapian/$XAPIAN_VERSION/$ARCHIVE"; then
             echo "Download failed"
             rm -f "$ARCHIVE"
             exit 1
@@ -577,54 +576,53 @@ jobs:
       if: steps.cache-qt6-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        VERSION="$QT6_VERSION"
-        MAJOR_MINOR=$(echo "$VERSION" | cut -d. -f1-2)
-        BASE_URL="https://download.qt.io/official_releases/qt/$MAJOR_MINOR/$VERSION/submodules"
-        echo "Downloading Qt6 $VERSION..."
+        MAJOR_MINOR=$(echo "$QT6_VERSION" | cut -d. -f1-2)
+        BASE_URL="https://download.qt.io/official_releases/qt/$MAJOR_MINOR/$QT6_VERSION/submodules"
+        echo "Downloading Qt6 $QT6_VERSION..."
         mkdir -p qt6-source
         cd qt6-source
 
         echo "Download & extract qtbase module..."
-        if ! curl -fsSL --retry 3 -o qtbase.tar.xz "$BASE_URL/qtbase-everywhere-src-$VERSION.tar.xz"; then
+        if ! curl -fsSL --retry 3 -o qtbase.tar.xz "$BASE_URL/qtbase-everywhere-src$QT6_VERSION.tar.xz"; then
             echo "Download failed"
             rm -f qtbase.tar.xz
             exit 1
         fi
         tar -Jxf qtbase.tar.xz
-        mv qtbase-everywhere-src-$VERSION qtbase
+        mv qtbase-everywhere-src-$QT6_VERSION qtbase
         rm qtbase.tar.xz
         echo "OK"
 
         echo "Download & extract qtsvg module..."
-        if ! curl -fsSL --retry 3 -o qtsvg.tar.xz "$BASE_URL/qtsvg-everywhere-src-$VERSION.tar.xz"; then
+        if ! curl -fsSL --retry 3 -o qtsvg.tar.xz "$BASE_URL/qtsvg-everywhere-src-$QT6_VERSION.tar.xz"; then
             echo "Download failed"
             rm -f qtsvg.tar.xz
             exit 1
         fi
         tar -Jxf qtsvg.tar.xz
-        mv qtsvg-everywhere-src-$VERSION qtsvg
+        mv qtsvg-everywhere-src-$QT6_VERSION qtsvg
         rm qtsvg.tar.xz
         echo "OK"
 
         echo "Download & extract qttranslations module..."
-        if ! curl -fsSL --retry 3 -o qttranslations.tar.xz "$BASE_URL/qttranslations-everywhere-src-$VERSION.tar.xz"; then
+        if ! curl -fsSL --retry 3 -o qttranslations.tar.xz "$BASE_URL/qttranslations-everywhere-src-$QT6_VERSION.tar.xz"; then
             echo "Download failed"
             rm -f qttranslations.tar.xz
             exit 1
         fi
         tar -Jxf qttranslations.tar.xz
-        mv qttranslations-everywhere-src-$VERSION qttranslations
+        mv qttranslations-everywhere-src-$QT6_VERSION qttranslations
         rm qttranslations.tar.xz
         echo "OK"
 
         echo "Download & extract qttools module..."
-        if ! curl -fsSL --retry 3 -o qttools.tar.xz "$BASE_URL/qttools-everywhere-src-$VERSION.tar.xz"; then
+        if ! curl -fsSL --retry 3 -o qttools.tar.xz "$BASE_URL/qttools-everywhere-src-$QT6_VERSION.tar.xz"; then
             echo "Download failed"
             rm -f qttools.tar.xz
             exit 1
         fi
         tar -Jxf qttools.tar.xz
-        mv qttools-everywhere-src-$VERSION qttools
+        mv qttools-everywhere-src-$QT6_VERSION qttools
         rm qttools.tar.xz
         echo "OK"
 
