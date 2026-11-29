@@ -102,6 +102,7 @@ jobs:
             archive_format: zip
             llvm_version: 23.1.6
             llvm_targets: X86
+            msvc_arch: x64
           - os: macos-15 # why does webpage claim compatibility down to macOS 13 when all deps & Doxygen itself are build with macOS 15? https://www.doxygen.nl/download.html
             cpu: arm
             archive_format: tar.gz
@@ -138,6 +139,8 @@ jobs:
     - name: Set up MSVC dev command prompt (Windows)
       if: runner.os == 'Windows'
       uses: TheMrMilchmann/setup-msvc-dev@v4
+      with:
+        arch: ${{ matrix.msvc_arch }}
 
 #------------------------------------- Restore LLVM installation output, or download source to build LLVM
         
@@ -287,6 +290,7 @@ jobs:
           - os: windows-2025
             cpu: intel
             archive_format: zip
+            msvc_arch: x64
           - os: macos-15
             cpu: arm
             archive_format: tar.gz
@@ -316,6 +320,8 @@ jobs:
     - name: Set up MSVC dev command prompt (Windows)
       if: runner.os == 'Windows'
       uses: TheMrMilchmann/setup-msvc-dev@v4
+      with:
+        arch: ${{ matrix.msvc_arch }}
 
     - name: Download zlib source code (Windows)
       if: runner.os == 'Windows'
@@ -498,6 +504,7 @@ jobs:
           - os: windows-2025
             cpu: intel
             archive_format: zip
+            msvc_arch: x64
           - os: macos-15
             cpu: arm
             archive_format: tar.gz
@@ -552,6 +559,8 @@ jobs:
     - name: Set up MSVC dev command prompt (Windows)
       if: runner.os == 'Windows'
       uses: TheMrMilchmann/setup-msvc-dev@v4
+      with:
+        arch: ${{ matrix.msvc_arch }}
 
 #------------------------------------- Restore Qt6 installation output, or download source to build Qt6
 
@@ -780,6 +789,7 @@ jobs:
             cpu: intel
             extension: .exe
             llvm_version: 23.1.6
+            msvc_arch: x64
           - os: macos-15
             cpu: arm
             extension: ""
@@ -849,6 +859,8 @@ jobs:
     - name: Set up MSVC dev command prompt (Windows)
       if: runner.os == 'Windows'
       uses: TheMrMilchmann/setup-msvc-dev@v4
+      with:
+        arch: ${{ matrix.msvc_arch }}
 
     - name: Install dependencies (Windows)
       if: runner.os == 'Windows'
