@@ -137,7 +137,7 @@ jobs:
 
     - name: Set up MSVC dev command prompt (Windows)
       if: runner.os == 'Windows'
-      uses: ilammy/msvc-dev-cmd@v1
+      uses: TheMrMilchmann/setup-msvc-dev@v4
 
 #------------------------------------- Restore LLVM installation output, or download source to build LLVM
         
@@ -315,7 +315,7 @@ jobs:
 
     - name: Set up MSVC dev command prompt (Windows)
       if: runner.os == 'Windows'
-      uses: ilammy/msvc-dev-cmd@v1
+      uses: TheMrMilchmann/setup-msvc-dev@v4
 
     - name: Download zlib source code (Windows)
       if: runner.os == 'Windows'
@@ -551,7 +551,7 @@ jobs:
 
     - name: Set up MSVC dev command prompt (Windows)
       if: runner.os == 'Windows'
-      uses: ilammy/msvc-dev-cmd@v1
+      uses: TheMrMilchmann/setup-msvc-dev@v4
 
 #------------------------------------- Restore Qt6 installation output, or download source to build Qt6
 
@@ -848,7 +848,7 @@ jobs:
 
     - name: Set up MSVC dev command prompt (Windows)
       if: runner.os == 'Windows'
-      uses: ilammy/msvc-dev-cmd@v1
+      uses: TheMrMilchmann/setup-msvc-dev@v4
 
     - name: Install dependencies (Windows)
       if: runner.os == 'Windows'
@@ -926,7 +926,8 @@ jobs:
 
 #------------------------------------- Install HtmlHelp compiler for Windows
 
-    - name: Download & install htmlhelp (Windows)
+   # - name: Download & install htmlhelp (Windows)
+    - name: Install htmlhelp (Windows)
       if: runner.os == 'Windows'
       shell: pwsh
       run: |
