@@ -62,6 +62,7 @@ jobs:
             | select(
                 .key | startswith("llvm-")
                 or startswith("qt6-")
+                or startswith("xapian-")
               )
             | .id
           ' "repos/$GH_REPO/actions/caches" |
@@ -265,7 +266,7 @@ jobs:
         retention-days: 30
 
 #===============================================================
-# Stage 1: Xapian
+# Stage 1: Xapian (move below Qt6 to maintain alphabetical order and match displaying in GitHub UI)
 #===============================================================
 
   build-xapian:
@@ -306,8 +307,15 @@ jobs:
 
 #------------------------------------- Setup Linux environment for Xapian
 
+    - name: Cache Xapian install
+      id: cache-xapian-install
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: xapian-install
+        key: xapian-install-${{ env.XAPIAN_VERSION }}-${{ matrix.os }}
+
     - name: Install dependencies (Linux)
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       run: |
         sudo apt-get update
         sudo apt-get install -y \
@@ -318,13 +326,13 @@ jobs:
 #------------------------------------- Setup Windows environment for Xapian
 
     - name: Set up MSVC dev command prompt (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4.1.1
       with:
         arch: ${{ matrix.msvc_arch }}
 
     - name: Download zlib source code (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         echo "Download & extract zlib $ZLIB_VERSION..."
@@ -340,7 +348,7 @@ jobs:
         echo "OK"
 
     - name: Build zlib (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd "zlib-$ZLIB_VERSION"
@@ -348,7 +356,7 @@ jobs:
 
     - name: Install MSYS2 (Windows)
       uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       with:
         cache: false
         install: |
@@ -360,13 +368,14 @@ jobs:
 #------------------------------------- Setup macOS environment for Xapian
 
     - name: Install dependencies (macOS)
-      if: runner.os == 'macOS'
+      if: runner.os == 'macOS' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       shell: bash
       run: brew install autoconf automake libtool libmagic
 
 #------------------------------------- Download source to build Xapian
 
     - name: Download Xapian source code
+      if: steps.cache-xapian-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         ARCHIVE="xapian-core-$XAPIAN_VERSION.tar.xz"
@@ -385,7 +394,7 @@ jobs:
 #------------------------------------- Configure Xapian build for Linux/macOS + compile
 
     - name: Configure Xapian (Linux/macOS)
-      if: runner.os != 'Windows'
+      if: runner.os != 'Windows' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd xapian/xapian-core-$XAPIAN_VERSION
@@ -396,7 +405,7 @@ jobs:
           --disable-documentation
 
     - name: Build & install Xapian (Linux/macOS)
-      if: runner.os != 'Windows'
+      if: runner.os != 'Windows' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd xapian/xapian-core-$XAPIAN_VERSION
@@ -406,7 +415,7 @@ jobs:
 #------------------------------------- Configure Xapian build for Windows + compile
 
     - name: Write configuration script for Xapian (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd "xapian/xapian-core-$XAPIAN_VERSION"
@@ -433,7 +442,7 @@ jobs:
         echo "===="
 
     - name: Configure, build & install Xapian (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-xapian-install.outputs.cache-hit != 'true'
       shell: cmd
       run: |
         @echo on
