@@ -686,43 +686,44 @@ jobs:
 
     - name: Configure CMake for Qt6 Base (Windows)
       if: runner.os == 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
-      shell: bash
+      shell: cmd
       run: |
-        cd qt6-source/qtbase
-        call configure.bat -static -static-runtime -release -prefix ${{ github.workspace }}/qt6-install -platform win32-msvc -qt-zlib -qt-pcre -qt-libpng -qt-libjpeg -qt-freetype -opengl desktop -sql-sqlite -sql-odbc -no-openssl -opensource -confirm-license -make libs -nomake tools -nomake tests
+        cd qt6-source\qtbase
+        call configure.bat -static -static-runtime -release -prefix ${{ github.workspace }}\qt6-install -platform win32-msvc -qt-zlib -qt-pcre -qt-libpng -qt-libjpeg -qt-freetype -opengl desktop -sql-sqlite -sql-odbc -no-openssl -opensource -confirm-license -make libs -nomake tools -nomake tests
         cmake --build . --parallel
         cmake --install .
 
     - name: Configure CMake for Qt6 tools (Windows)
       if: runner.os == 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
-      shell: bash
+      shell: cmd
       run: |
-        cd qt6-source/qttools
-        call ${{ github.workspace }}/qt6-install/bin/qt-configure-module.bat .
+        cd qt6-source\qttools
+        call ${{ github.workspace }}\qt6-install\bin\qt-configure-module.bat .
         cmake --build . --parallel
         cmake --install .
 
     - name: Configure CMake for Qt6 SVG (Windows)
       if: runner.os == 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
-      shell: bash
+      shell: cmd
       run: |
-        cd qt6-source/qtsvg
-        call ${{ github.workspace }}/qt6-install/bin/qt-configure-module.bat .
+        cd qt6-source\qtsvg
+        call ${{ github.workspace }}\qt6-install\bin\qt-configure-module.bat .
         cmake --build . --parallel
         cmake --install .
 
     - name: Configure CMake for Qt6 translations (Windows)
       if: runner.os == 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
-      shell: bash
+      shell: cmd
       run: |
-        cd qt6-source/qttranslations
-        call ${{ github.workspace }}/qt6-install/bin/qt-configure-module.bat .
+        cd qt6-source\qttranslations
+        call ${{ github.workspace }}\qt6-install\bin\qt-configure-module.bat .
         cmake --build . --parallel
         cmake --install .
 
 #------------------------------------- Verify Qt6 build results
 
     - name: Verify static build
+      shell: bash
       run: |
         echo "Checking Qt6 static libraries..."
         if [ "${{ runner.os }}" == "Windows" ]; then
@@ -732,7 +733,6 @@ jobs:
         else
           find "${{ github.workspace }}/qt6-install" -name "libQt6*.a" | head -10
         fi
-      shell: bash
 
 #------------------------------------- Create Qt6 build artifacts to upload
 
