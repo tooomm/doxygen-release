@@ -83,7 +83,7 @@ jobs:
       - 'delete-caches'
     if: ${{ !cancelled() && (needs.delete-caches.result == 'success' || needs.delete-caches.result == 'skipped') }}
 
-#------------------------------------- Job matrix for LLVM
+#------------------------------------- Job matrix for LLVM (reorder them alphabetically to align with the display in GitHub UI: macOS --> Ubuntu --> Windows)
 
     strategy:
       fail-fast: false
