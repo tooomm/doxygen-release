@@ -589,7 +589,7 @@ jobs:
         mkdir -p qt6-source
         cd qt6-source
 
-        echo "Download & extract qtbase module..."
+        echo "Download & extract qtbase..."
         if ! curl -fsSL --retry 3 -o qtbase.tar.xz "$BASE_URL/qtbase-everywhere-src-$QT6_VERSION.tar.xz"; then
             rm -f qtbase.tar.xz
             exit 1
@@ -609,17 +609,7 @@ jobs:
         rm qtsvg.tar.xz
         echo "OK"
 
-        echo "Download & extract qttranslations module..."
-        if ! curl -fsSL --retry 3 -o qttranslations.tar.xz "$BASE_URL/qttranslations-everywhere-src-$QT6_VERSION.tar.xz"; then
-            rm -f qttranslations.tar.xz
-            exit 1
-        fi
-        tar -Jxf qttranslations.tar.xz
-        mv qttranslations-everywhere-src-$QT6_VERSION qttranslations
-        rm qttranslations.tar.xz
-        echo "OK"
-
-        echo "Download & extract qttools module..."
+        echo "Download & extract qttools..."
         if ! curl -fsSL --retry 3 -o qttools.tar.xz "$BASE_URL/qttools-everywhere-src-$QT6_VERSION.tar.xz"; then
             rm -f qttools.tar.xz
             exit 1
@@ -629,7 +619,17 @@ jobs:
         rm qttools.tar.xz
         echo "OK"
 
-        if [ ! -d "qtbase" ] || [ ! -d "qtsvg" ] || [ ! -d "qttranslations" ] || [ ! -d "qttools" ]; then
+        echo "Download & extract qttranslations..."
+        if ! curl -fsSL --retry 3 -o qttranslations.tar.xz "$BASE_URL/qttranslations-everywhere-src-$QT6_VERSION.tar.xz"; then
+            rm -f qttranslations.tar.xz
+            exit 1
+        fi
+        tar -Jxf qttranslations.tar.xz
+        mv qttranslations-everywhere-src-$QT6_VERSION qttranslations
+        rm qttranslations.tar.xz
+        echo "OK"
+
+        if [ ! -d "qtbase" ] || [ ! -d "qtsvg" ] || [ ! -d "qttools" ] || [ ! -d "qttranslations" ]; then
           echo "Error: Qt6 source download failed or directory structure is incorrect"
           exit 1
         fi
@@ -650,16 +650,7 @@ jobs:
         cmake --build . --parallel
         cmake --install .
 
-    - name: Configure, build & install Qt6 tools (Linux/macOS)
-      if: runner.os != 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
-      shell: bash
-      run: |
-        cd qt6-source/qttools
-        ${{ github.workspace }}/qt6-install/bin/qt-configure-module .
-        cmake --build . --parallel
-        cmake --install .
-
-    - name: Configure, build & install Qt6 SVG (Linux/macOS)
+    - name: Configure, build & install Qt6 SVG module (Linux/macOS)
       if: runner.os != 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
@@ -668,7 +659,16 @@ jobs:
         cmake --build . --parallel
         cmake --install .
 
-    - name: Configure, build & install Qt6 translations (Linux/macOS)
+    - name: Configure, build & install Qt6 Tools (Linux/macOS)
+      if: runner.os != 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        cd qt6-source/qttools
+        ${{ github.workspace }}/qt6-install/bin/qt-configure-module .
+        cmake --build . --parallel
+        cmake --install .
+
+    - name: Configure, build & install Qt6 Translations (Linux/macOS)
       if: runner.os != 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
@@ -688,16 +688,7 @@ jobs:
         cmake --build . --parallel
         cmake --install .
 
-    - name: Configure, build & install Qt6 tools (Windows)
-      if: runner.os == 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
-      shell: cmd
-      run: |
-        cd qt6-source\qttools
-        call ${{ github.workspace }}\qt6-install\bin\qt-configure-module.bat .
-        cmake --build . --parallel
-        cmake --install .
-
-    - name: Configure, build & install Qt6 SVG (Windows)
+    - name: Configure, build & install Qt6 SVG module (Windows)
       if: runner.os == 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
       shell: cmd
       run: |
@@ -706,7 +697,16 @@ jobs:
         cmake --build . --parallel
         cmake --install .
 
-    - name: Configure, build & install Qt6 translations (Windows)
+    - name: Configure, build & install Qt6 Tools (Windows)
+      if: runner.os == 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
+      shell: cmd
+      run: |
+        cd qt6-source\qttools
+        call ${{ github.workspace }}\qt6-install\bin\qt-configure-module.bat .
+        cmake --build . --parallel
+        cmake --install .
+
+    - name: Configure, build & install Qt6 Translations (Windows)
       if: runner.os == 'Windows' && steps.cache-qt6-install.outputs.cache-hit != 'true'
       shell: cmd
       run: |
