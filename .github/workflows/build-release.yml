@@ -336,9 +336,9 @@ jobs:
       shell: bash
       run: |
         echo "Download & extract zlib $ZLIB_VERSION..."
-        # Download from official repo instead webpage to avoid flakiness and 200 responses ending up in downloaded file over archive
-        # https://github.com/madler/zlib/releases
-        if ! curl -fsSL --retry 3 -o zlib.tgz "https://zlib.net/zlib-$ZLIB_VERSION.tar.gz"; then
+        # Download from official repo instead webpage to avoid flakiness and 200 responses sometimes ending up in downloaded file over archive
+        # URL used before: "https://zlib.net/zlib-$ZLIB_VERSION.tar.gz"
+        if ! curl -fsSL --retry 3 -o zlib.tgz "https://github.com/madler/zlib/releases/download/v${ZLIB_VERSION}/zlib-${ZLIB_VERSION}.tar.gz"; then
             echo "Download failed"
             rm -f zlib.tgz
             exit 1
@@ -997,7 +997,9 @@ jobs:
       shell: bash
       run: |
         echo "Download & extract zlib $ZLIB_VERSION..."
-        if ! curl -fsSL --retry 3 -o zlib.tgz "https://zlib.net/zlib-$ZLIB_VERSION.tar.gz"; then
+        # Download from official repo instead webpage to avoid flakiness and 200 responses sometimes ending up in downloaded file over archive
+        # URL used before: "https://zlib.net/zlib-$ZLIB_VERSION.tar.gz"
+        if ! curl -fsSL --retry 3 -o zlib.tgz "https://github.com/madler/zlib/releases/download/v${ZLIB_VERSION}/zlib-${ZLIB_VERSION}.tar.gz"; then
             echo "Download failed"
             rm -f zlib.tgz
             exit 1
