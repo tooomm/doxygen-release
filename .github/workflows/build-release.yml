@@ -459,7 +459,6 @@ jobs:
       shell: bash
       run: |
         echo "Checking Xapian static library..."
-        cd xapian
         if [ "${{ runner.os }}" == "Windows" ]; then
           find "$(cygpath "${{ github.workspace }}")/xapian-install" -name "*.lib" | head -10
         else
