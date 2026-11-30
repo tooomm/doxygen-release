@@ -340,7 +340,6 @@ jobs:
         # Download from official repo instead webpage to avoid flakiness and 200 responses sometimes ending up in downloaded file over archive
         # URL used before: "https://zlib.net/zlib-$ZLIB_VERSION.tar.gz"
         if ! curl -fsSL --retry 3 -o zlib.tgz "https://github.com/madler/zlib/releases/download/v${ZLIB_VERSION}/zlib-${ZLIB_VERSION}.tar.gz"; then
-            echo "Download failed"
             rm -f zlib.tgz
             exit 1
         fi
@@ -384,7 +383,6 @@ jobs:
         cd xapian
         echo "Download & extract Xapian $XAPIAN_VERSION..."
         if ! curl -fsSL --retry 3 -o "$ARCHIVE" "https://oligarchy.co.uk/xapian/$XAPIAN_VERSION/$ARCHIVE"; then
-            echo "Download failed"
             rm -f "$ARCHIVE"
             exit 1
         fi
@@ -592,8 +590,7 @@ jobs:
         cd qt6-source
 
         echo "Download & extract qtbase module..."
-        if ! curl -fsSL --retry 3 -o qtbase.tar.xz "$BASE_URL/qtbase-everywhere-src$QT6_VERSION.tar.xz"; then
-            echo "Download failed"
+        if ! curl -fsSL --retry 3 -o qtbase.tar.xz "$BASE_URL/qtbase-everywhere-src-$QT6_VERSION.tar.xz"; then
             rm -f qtbase.tar.xz
             exit 1
         fi
@@ -604,7 +601,6 @@ jobs:
 
         echo "Download & extract qtsvg module..."
         if ! curl -fsSL --retry 3 -o qtsvg.tar.xz "$BASE_URL/qtsvg-everywhere-src-$QT6_VERSION.tar.xz"; then
-            echo "Download failed"
             rm -f qtsvg.tar.xz
             exit 1
         fi
@@ -615,7 +611,6 @@ jobs:
 
         echo "Download & extract qttranslations module..."
         if ! curl -fsSL --retry 3 -o qttranslations.tar.xz "$BASE_URL/qttranslations-everywhere-src-$QT6_VERSION.tar.xz"; then
-            echo "Download failed"
             rm -f qttranslations.tar.xz
             exit 1
         fi
@@ -626,7 +621,6 @@ jobs:
 
         echo "Download & extract qttools module..."
         if ! curl -fsSL --retry 3 -o qttools.tar.xz "$BASE_URL/qttools-everywhere-src-$QT6_VERSION.tar.xz"; then
-            echo "Download failed"
             rm -f qttools.tar.xz
             exit 1
         fi
@@ -997,7 +991,6 @@ jobs:
       run: |
         # echo "Download htmlhelp..."
         # if ! curl -fsSL --retry 3 -o windows/htmlhelp.exe http://web.archive.org/web/20160201063255/http://download.microsoft.com/download/0/A/9/0A939EF6-E31C-430F-A3DF-DFAE7960D564/htmlhelp.exe; then
-        #   echo "Download failed"
         #   rm -f windows/htmlhelp.exe
         #   exit 1
         # fi
@@ -1044,7 +1037,6 @@ jobs:
         # Download from official repo instead webpage to avoid flakiness and 200 responses sometimes ending up in downloaded file over archive
         # URL used before: "https://zlib.net/zlib-$ZLIB_VERSION.tar.gz"
         if ! curl -fsSL --retry 3 -o zlib.tgz "https://github.com/madler/zlib/releases/download/v${ZLIB_VERSION}/zlib-${ZLIB_VERSION}.tar.gz"; then
-            echo "Download failed"
             rm -f zlib.tgz
             exit 1
         fi
