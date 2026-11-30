@@ -60,7 +60,8 @@ jobs:
           gh api --paginate --jq '
             .actions_caches[]
             | select(
-                .key | startswith("llvm-")
+                .key | startswith("doxygen-")
+                or startswith("llvm-")
                 or startswith("qt6-")
                 or startswith("xapian-")
               )
@@ -143,9 +144,9 @@ jobs:
       with:
         arch: ${{ matrix.msvc_arch }}
 
-#------------------------------------- Restore LLVM installation output, or download source to build LLVM
+#------------------------------------- Restore LLVM build output, or download source to build LLVM
         
-    - name: Cache LLVM installation
+    - name: Cache LLVM compilation
       id: cache-llvm-install
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -305,9 +306,9 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-#------------------------------------- Setup Linux environment for Xapian
+#------------------------------------- Restore Xapian build output, or setup Linux environment for building Xapian (use this pattern everywhere - do not install dependencies when cache hits)
 
-    - name: Cache Xapian install
+    - name: Cache Xapian compilation
       id: cache-xapian-install
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -571,9 +572,9 @@ jobs:
       with:
         arch: ${{ matrix.msvc_arch }}
 
-#------------------------------------- Restore Qt6 installation output, or download source to build Qt6
+#------------------------------------- Restore Qt6 build output, or download source to build Qt6
 
-    - name: Cache Qt6 install
+    - name: Cache Qt6 compilation
       id: cache-qt6-install
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
@@ -813,10 +814,53 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-#------------------------------------- Setup Linux environment for Doxygen
+#------------------------------------- Determine version of Doxygen to use
+
+    - name: Get latest Doxygen release tag
+      id: doxygen-version
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      shell: bash
+      run: |
+        # Use latest tagged version
+        if [ "${{ github.event.inputs.doxygen_source_version }}" == "tagged" ]; then # value is "tagged"
+          set -euo pipefail
+          resp=$(curl -sS -H "Authorization: token $GITHUB_TOKEN" -H "Accept: application/vnd.github.v3+json" "https://api.github.com/repos/doxygen/doxygen/tags" ) || true
+          tag=$(echo "$resp" | jq -r '.[0].name // empty')
+          LATEST_TAG="$tag"
+
+          if [ -z "${LATEST_TAG:-}" ]; then
+            echo "Error: Could not fetch Doxygen release tag; last response:"
+            echo "$resp" | jq -C '.' || echo "$resp"
+            exit 1
+          fi
+
+          echo "Latest Doxygen tag: $LATEST_TAG"
+          echo "tag=$LATEST_TAG" >> $GITHUB_OUTPUT
+          # Remove leading 'Release_' prefix if present
+          VERSION=${LATEST_TAG#Release_}
+          VERSION=${VERSION//_/.}
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+        else # value is "master"
+          # Alternatively use latest master
+          git clone --depth 1 --branch master https://github.com/doxygen/doxygen.git
+          VERSION=`cat doxygen/VERSION`
+          echo "tag=master" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+        fi
+
+#------------------------------------- Restore Doxygen build output, or setup Linux environment for building Doxygen
+
+    - name: Cache Doxygen compilation
+      id: cache-doxygen-install
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: doxygen-install
+        key: doxygen-install-${{ steps.doxygen-version.outputs.tag }}-${{ matrix.os }}
 
     - name: Install dependencies (Linux)
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         sudo apt-get update
@@ -865,18 +909,18 @@ jobs:
 #------------------------------------- Setup Windows environment for Doxygen
 
     - name: Set up MSVC dev command prompt (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       uses: TheMrMilchmann/setup-msvc-dev@b01428496a7be6ea8716337c299ffccc9fadc0c8 # v4.1.1
       with:
         arch: ${{ matrix.msvc_arch }}
 
     - name: Install dependencies (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: choco install winflexbison3 ghostscript graphviz.portable
 
     - name: Install MikTeX (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       uses: nick-invision/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
       with:
         timeout_minutes: 15
@@ -887,7 +931,7 @@ jobs:
           if ($?) { echo "C:\Program Files\MiKTeX\miktex\bin\x64" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 }
 
     - name: Configure MikTeX (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         miktex --admin --verbose packages update-package-database
@@ -899,7 +943,7 @@ jobs:
         updmap --admin
 
     - name: Setting Ghostscript paths (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         export GSpath=`find /c/Prog*/gs -name gswin\*c.exe | sed -e "s/gswin.*c.exe//"`
@@ -908,7 +952,7 @@ jobs:
         echo "$GSpath" >> $GITHUB_PATH
 
     - name: Check tool versions (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         echo "=== perl ===";
@@ -935,7 +979,7 @@ jobs:
 #------------------------------------- Setup macOS environment for Doxygen
 
     - name: Install dependencies (macOS)
-      if: runner.os == 'macOS'
+      if: runner.os == 'macOS' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         brew install flex bison ossp-uuid
@@ -948,7 +992,7 @@ jobs:
 
    # - name: Download & install htmlhelp (Windows)
     - name: Install htmlhelp (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: pwsh
       run: |
         # echo "Download htmlhelp..."
@@ -961,7 +1005,7 @@ jobs:
         ./windows/htmlhelp.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
     - name: Verify hhc.exe is installed
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: pwsh
       run: |
           $possiblePaths = @(
@@ -993,7 +1037,7 @@ jobs:
 #------------------------------------- Download and install static libz for Windows
 
     - name: Download zlib (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         echo "Download & extract zlib $ZLIB_VERSION..."
@@ -1009,52 +1053,17 @@ jobs:
         echo "OK"
 
     - name: Build zlib (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd "zlib-$ZLIB_VERSION"
         # nmake -f win32/Makefile.msc LOC="-MT" all
         nmake -f win32/Makefile.msc LOC="-MT" zlib.lib
 
-#------------------------------------- Determine version of Doxygen to use
-
-    - name: Get latest Doxygen release tag
-      id: doxygen-version
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      shell: bash
-      run: |
-        # Use latest tagged version
-        if [ "${{ github.event.inputs.doxygen_source_version }}" == "tagged" ]; then # value is "tagged"
-          set -euo pipefail
-          resp=$(curl -sS -H "Authorization: token $GITHUB_TOKEN" -H "Accept: application/vnd.github.v3+json" "https://api.github.com/repos/doxygen/doxygen/tags" ) || true
-          tag=$(echo "$resp" | jq -r '.[0].name // empty')
-          LATEST_TAG="$tag"
-
-          if [ -z "${LATEST_TAG:-}" ]; then
-            echo "Error: Could not fetch Doxygen release tag; last response:"
-            echo "$resp" | jq -C '.' || echo "$resp"
-            exit 1
-          fi
-
-          echo "Latest Doxygen tag: $LATEST_TAG"
-          echo "tag=$LATEST_TAG" >> $GITHUB_OUTPUT
-          # Remove leading 'Release_' prefix if present
-          VERSION=${LATEST_TAG#Release_}
-          VERSION=${VERSION//_/.}
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-
-        else # value is "master"
-          # Alternatively use latest master
-          git clone --depth 1 --branch master https://github.com/doxygen/doxygen.git
-          VERSION=`cat doxygen/VERSION`
-          echo "tag=master" >> $GITHUB_OUTPUT
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-        fi
-
 #------------------------------------- Download source to build Doxygen
 
     - name: Download Doxygen source code
+      if: steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         echo "Downloading Doxygen ${{ steps.doxygen-version.outputs.tag }}..."
@@ -1075,13 +1084,14 @@ jobs:
 #------------------------------------- Prepare LLVM libclang dependency for Doxygen
 #
     - name: Download LLVM artifacts
+      if: steps.cache-doxygen-install.outputs.cache-hit != 'true'
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: llvm-static-${{ matrix.llvm_version }}-${{ matrix.os }}
         path: llvm-artifact
 
     - name: Extract LLVM artifacts (Linux/macOS)
-      if: runner.os != 'Windows'
+      if: runner.os != 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         mkdir -p llvm-install
@@ -1091,7 +1101,7 @@ jobs:
         ls llvm-install
 
     - name: Extract LLVM artifacts (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: pwsh
       run: |
         mkdir llvm-install
@@ -1102,13 +1112,14 @@ jobs:
 #------------------------------------- Prepare Qt dependency for Doxygen
 
     - name: Download Qt6 artifacts
+      if: steps.cache-doxygen-install.outputs.cache-hit != 'true'
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: qt6-static-${{ env.QT6_VERSION }}-${{ matrix.os }}
         path: qt6-artifact
 
     - name: Extract Qt6 artifacts (Linux/macOS)
-      if: runner.os != 'Windows'
+      if: runner.os != 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         mkdir -p qt6-install
@@ -1118,7 +1129,7 @@ jobs:
         ls qt6-install
 
     - name: Extract Qt6 artifacts (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: pwsh
       run: |
         mkdir qt6-install
@@ -1129,13 +1140,14 @@ jobs:
 #------------------------------------- Prepare Xapian dependency for Doxygen
 
     - name: Download Xapian artifact
+      if: steps.cache-doxygen-install.outputs.cache-hit != 'true'
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
         name: xapian-static-${{ env.XAPIAN_VERSION }}-${{ matrix.os }}
         path: xapian-artifact
 
     - name: Extract Xapian artifacts (Linux/macOS)
-      if: runner.os != 'Windows'
+      if: runner.os != 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         mkdir -p xapian-install
@@ -1145,7 +1157,7 @@ jobs:
         ls xapian-install
 
     - name: Extract Xapian artifacts (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: pwsh
       run: |
         mkdir xapian-install
@@ -1156,7 +1168,7 @@ jobs:
 #------------------------------------- Configure Doxygen build
 
     - name: Configure CMake for Doxygen (Linux)
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         UUID_MULTIARCH="$(gcc -print-multiarch)"
@@ -1191,7 +1203,7 @@ jobs:
           -DCMAKE_PREFIX_PATH="${{ github.workspace }}/llvm-install;${{ github.workspace }}/qt6-install;${{ github.workspace }}/xapian-install"
 
     - name: Configure CMake for Doxygen (macOS)
-      if: runner.os == 'macOS'
+      if: runner.os == 'macOS' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         UUID_FLAG="-DUUID_LIB=$(brew --prefix ossp-uuid)/lib/libuuid.a"
@@ -1218,7 +1230,7 @@ jobs:
           -DCMAKE_PREFIX_PATH="${{ github.workspace }}/llvm-install;${{ github.workspace }}/qt6-install;${{ github.workspace }}/xapian-install"
 
     - name: Configure CMake for Doxygen (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cmake -S doxygen -B doxygen/build \
@@ -1247,14 +1259,14 @@ jobs:
 #------------------------------------- Build Doxygen targets + install
 
     - name: Build Doxygen (Linux)
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd doxygen/build
         cmake --build . --parallel
 
     - name: Build Doxygen docs (Linux)
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd doxygen/build
@@ -1262,35 +1274,35 @@ jobs:
         cmake --build . --parallel 2 --target docs_chm    # do they run in parallel or can the core limitation be removed?
 
     - name: Install Doxygen (Linux)
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd doxygen/build
         cmake --install . --path doxygen-install
 
     - name: Build Doxygen (macOS)
-      if: runner.os == 'macOS'
+      if: runner.os == 'macOS' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd doxygen/build
         cmake --build . --parallel
 
     - name: Install Doxygen (macOS)
-      if: runner.os == 'macOS'
+      if: runner.os == 'macOS' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd doxygen/build
         cmake --install . --path doxygen-install
 
     - name: Build Doxygen (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd doxygen/build
         cmake --build . --parallel
 
     - name: Build Doxygen docs (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd doxygen/build
@@ -1298,7 +1310,7 @@ jobs:
         cmake --build . --parallel 2 --target docs_chm    # will they run in parallel to each other? otherwise no reason to reduce to npocmax/2 for each?
 
     - name: Install Doxygen (Windows)
-      if: runner.os == 'Windows'
+      if: runner.os == 'Windows' && steps.cache-doxygen-install.outputs.cache-hit != 'true'
       shell: bash
       run: |
         cd doxygen/build
@@ -1306,8 +1318,7 @@ jobs:
 
 #------------------------------------- Verify Doxygen build results
 
-    - name: Verify Doxygen build (Linux)
-      if: runner.os == 'Linux'
+    - name: Verify Doxygen build
       shell: bash
       run: |
         echo "Checking Doxygen binary..."
@@ -1315,16 +1326,6 @@ jobs:
         ls -lh $DOXYGEN_PATH
         # Try to run Doxygen to verify it works
         $DOXYGEN_PATH --version || echo "Note: Doxygen version check failed"
-
-    - name: Verify Doxygen build (Windows)
-      if: runner.os == 'Windows'
-      shell: bash
-      run: |
-        echo "Checking Doxygen binary..."
-        DOXYGEN_PATH="${{ github.workspace }}/doxygen-install/bin/doxygen${{ matrix.extension }}"
-        ls -lh $DOXYGEN_PATH
-        # Try to run Doxygen to verify it works
-        $DOXYGEN_PATH --version || echo "Note: doxygen version check failed"
 
 #------------------------------------- Create Doxygen installation artifacts for Windows
 
